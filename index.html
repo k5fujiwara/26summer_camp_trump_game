@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>掛け算トランプバトル (Multiplication Card Battle)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- ========== SETUP / TITLE SCREEN ========== -->
+    <div id="setupScreen" class="flex-grow flex items-center justify-center">
+        <div class="setup-panel max-w-3xl w-full bg-slate-900/90 border border-slate-800 rounded-3xl shadow-2xl backdrop-blur-md">
+
+            <div class="setup-logo text-center">
+                <div class="logo-icon inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 mb-4 text-4xl">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <h1 class="text-3xl md:text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                    掛け算トランプバトル
+                </h1>
+                <p class="text-xs md:text-sm text-slate-400 mt-2 font-semibold">
+                    心理戦 × 正負の数の掛け算アルゴリズム
+                </p>
+            </div>
+
+            <div class="setup-grid">
+                <!-- 設定 -->
+                <div class="settings-panel space-y-4">
+                    <h2 class="text-sm font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">
+                        <i class="fa-solid fa-sliders text-indigo-400 mr-1"></i> 設定項目
+                    </h2>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 block mb-2">対戦相手(CPU)のアルゴリズム</label>
+                        <div class="space-y-2">
+                            <button type="button" onclick="setDifficulty('random')" id="optRandom" class="w-full p-3 text-left rounded-xl border border-slate-800 bg-slate-950/40 hover:bg-slate-800/50 transition flex items-start gap-3">
+                                <div class="mt-1 flex items-center justify-center w-5 h-5 rounded-full border border-slate-700 bg-slate-900 text-[10px]" id="indicatorRandom">
+                                    <i class="fa-solid fa-circle text-transparent"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-xs text-slate-300 flex items-center gap-1.5">
+                                        <span>ランダム（初級）</span>
+                                        <span class="text-[9px] px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded">とても弱い</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">何も考えずに手札をランダムに出してきます。</p>
+                                </div>
+                            </button>
+
+                            <button type="button" onclick="setDifficulty('logical')" id="optLogical" class="w-full p-3 text-left rounded-xl border-2 border-indigo-500 bg-indigo-950/20 transition flex items-start gap-3">
+                                <div class="mt-1 flex items-center justify-center w-5 h-5 rounded-full border-2 border-indigo-500 bg-slate-900 text-[10px] text-indigo-400" id="indicatorLogical">
+                                    <i class="fa-solid fa-circle"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-xs text-slate-200 flex items-center gap-1.5">
+                                        <span>ロジカル（中級）</span>
+                                        <span class="text-[9px] px-1.5 py-0.5 bg-yellow-500/10 text-yellow-400 rounded">基本に忠実</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">得点がプラスなら最大を、マイナスなら最小を出す基礎戦略です。</p>
+                                </div>
+                            </button>
+
+                            <button type="button" onclick="setDifficulty('tactical')" id="optTactical" class="w-full p-3 text-left rounded-xl border border-slate-800 bg-slate-950/40 hover:bg-slate-800/50 transition flex items-start gap-3">
+                                <div class="mt-1 flex items-center justify-center w-5 h-5 rounded-full border border-slate-700 bg-slate-900 text-[10px]" id="indicatorTactical">
+                                    <i class="fa-solid fa-circle text-transparent"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-xs text-slate-300 flex items-center gap-1.5">
+                                        <span>タクティカル（上級）</span>
+                                        <span class="text-[9px] px-1.5 py-0.5 bg-rose-500/10 text-rose-400 rounded">手札温存・駆け引き</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">残りの手札と得点の重みを計算し、高度な駆け引きを仕掛けます。</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 block mb-2">サウンド設定</label>
+                        <button type="button" id="setupSoundToggleBtn" onclick="toggleSoundSetup()" class="w-full py-2.5 px-4 bg-slate-950/40 border border-slate-800 hover:bg-slate-800/50 rounded-xl text-xs font-bold text-slate-300 transition flex items-center justify-between">
+                            <span class="flex items-center gap-2">
+                                <i id="setupSoundIcon" class="fa-solid fa-volume-high text-indigo-400"></i>
+                                <span>効果音（レトロ風）</span>
+                            </span>
+                            <span id="setupSoundStatusText" class="text-emerald-400">ON</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ルール -->
+                <div class="rules-panel bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2 mb-3">
+                            <i class="fa-solid fa-circle-info text-indigo-400 mr-1"></i> 対戦ルール
+                        </h2>
+
+                        <div class="space-y-3.5 text-xs text-slate-300 leading-relaxed">
+                            <div>
+                                <strong class="text-indigo-300 block mb-1">1. 掛け算で得点決定（正負の数）</strong>
+                                <p class="text-[11px] text-slate-400">
+                                    毎ターン山札からめくられる2枚の掛け算が、そのターンの獲得点数になります。
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px]">
+                                    <span class="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-slate-200">
+                                        ♠ ♣ 黒 ＝ <b class="text-emerald-400">プラス (+)</b>
+                                    </span>
+                                    <span class="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-rose-400">
+                                        ♥ ♦ 赤 ＝ <b class="text-rose-400">マイナス (-)</b>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <strong class="text-indigo-300 block mb-1">2. 手札出しバトル（大が勝者）</strong>
+                                <p class="text-[11px] text-slate-400">
+                                    手札（1〜13）からお互いに1枚出し、数字が大きい方が勝者です。同じ数字は引き分けとなり点数は消滅します。
+                                </p>
+                            </div>
+
+                            <div class="p-2.5 bg-indigo-950/30 border border-indigo-900/30 rounded-xl">
+                                <strong class="text-indigo-300 block mb-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-lightbulb"></i> 勝利の鍵：押し付け戦略
+                                </strong>
+                                <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-400">
+                                    <li>得点が<b class="text-emerald-400">プラス</b>の時：勝てば得点。大きいカードで勝ちにいこう！</li>
+                                    <li>得点が<b class="text-rose-400">マイナス</b>の時：勝つと減点。小さいカードで<b>わざと負けて、相手に減点を押し付けよう！</b></li>
+                                    <li>手札13枚中7枚しか使いません。カード温存タイミングが命です。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-center">
+                        <span class="text-[10px] text-slate-500 block">※ 7ターン対戦して最終スコアが高い方が勝ち</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-black rounded-2xl text-base shadow-xl shadow-indigo-500/20 transition-all duration-200 flex items-center justify-center gap-2">
+                <span>勝負をはじめる！</span>
+                <i class="fa-solid fa-gamepad"></i>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ========== PLAY SCREEN ========== -->
+    <div id="playScreen" class="hidden flex-grow flex flex-col justify-between">
+
+        <header id="playHeader" class="bg-slate-900/80 border-b border-slate-800/80 backdrop-blur-md sticky top-0 z-50">
+            <div class="max-w-6xl mx-auto flex justify-between items-center px-3 md:px-4 py-2 md:py-3">
+                <div class="flex items-center space-x-2 md:space-x-3">
+                    <button type="button" onclick="returnToSetup()" class="p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-200 transition text-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span class="hidden sm:inline">タイトルへ</span>
+                    </button>
+                    <h1 class="text-sm md:text-base font-black tracking-wider text-slate-200">
+                        掛け算トランプバトル
+                    </h1>
+                </div>
+
+                <div class="flex items-center space-x-2 md:space-x-3">
+                    <span id="currentDiffBadge" class="text-[10px] md:text-xs font-bold px-2.5 py-1 bg-slate-800 border border-slate-700/80 rounded-full text-slate-300">
+                        CPU: ---
+                    </span>
+                    <button type="button" id="playSoundToggleBtn" onclick="toggleMute()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs md:text-sm font-semibold transition-all duration-200 border border-slate-700/50">
+                        <i id="playSoundIcon" class="fa-solid fa-volume-high"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main id="playMain">
+
+            <!-- 左カラム（PC） / 上部（SP） -->
+            <div id="sideColumn">
+
+                <div id="progressPanel" class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider">進行状況</span>
+                        <span id="turnIndicator" class="px-2.5 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-bold">
+                            Turn 1 / 7
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1 mb-1" id="turnProgressDots"></div>
+                </div>
+
+                <div id="scorePanel" class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                    <h3 class="text-slate-400 text-xs font-semibold uppercase tracking-wider">現在の合計スコア</h3>
+
+                    <div class="bg-slate-950/40 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between relative overflow-hidden transition-all duration-300" id="cpuScoreCard">
+                        <div class="flex items-center space-x-2 md:space-x-3">
+                            <div class="score-avatar w-10 h-10 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 font-bold text-xs">
+                                CPU
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400">対戦相手</div>
+                                <div class="font-bold text-slate-200 text-xs" id="cpuHandEstimate">手札残り13枚</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[9px] text-slate-500 uppercase font-semibold">得点</div>
+                            <div class="text-xl font-black text-rose-400 tracking-tight" id="cpuScore">0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/40 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between relative overflow-hidden transition-all duration-300" id="playerScoreCard">
+                        <div class="flex items-center space-x-2 md:space-x-3">
+                            <div class="score-avatar w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xs">
+                                YOU
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-semibold">あなた</div>
+                                <div class="score-sub font-bold text-slate-200 text-xs">手札から選択中</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[9px] text-slate-500 uppercase font-semibold">得点</div>
+                            <div class="text-xl font-black text-emerald-400 tracking-tight" id="playerScore">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cpuDialoguePanel" class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                    <span class="text-[10px] uppercase font-bold text-slate-500 block mb-1 flex items-center justify-between">
+                        <span>CPUの表情・感情</span>
+                        <i class="fa-solid fa-brain text-indigo-400 animate-pulse"></i>
+                    </span>
+                    <p id="cpuThoughtText" class="text-xs text-indigo-200 italic leading-relaxed">
+                        「手加減なしで行くよ！最高のゲームにしよう。」
+                    </p>
+                </div>
+            </div>
+
+            <!-- バトルエリア -->
+            <div id="battlePanel">
+
+                <div id="targetBox" class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl shadow-2xl relative overflow-hidden flex flex-col items-center justify-center">
+                    <div class="absolute -top-10 -left-10 text-8xl text-slate-800/10 font-bold select-none pointer-events-none">×</div>
+                    <div class="absolute -bottom-10 -right-10 text-8xl text-slate-800/10 font-bold select-none pointer-events-none">=</div>
+
+                    <div class="text-center mb-1">
+                        <span class="target-label text-[10px] font-bold tracking-widest text-indigo-400 uppercase bg-indigo-950/50 border border-indigo-800/30 px-3 py-1 rounded-full">
+                            このターンのターゲット掛け算
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-4 md:gap-8 my-3 md:my-4">
+                        <div class="trump-card-target perspective-1000 shrink-0">
+                            <div id="targetCard1" class="card-inner">
+                                <div class="card-back flex items-center justify-center bg-gradient-to-br from-indigo-950 to-slate-900 border-2 border-indigo-500/40">
+                                    <i class="fa-solid fa-calculator text-2xl text-indigo-400/50"></i>
+                                </div>
+                                <div id="targetCard1Front" class="card-front"></div>
+                            </div>
+                        </div>
+
+                        <div class="text-2xl md:text-4xl font-black text-slate-500">×</div>
+
+                        <div class="trump-card-target perspective-1000 shrink-0">
+                            <div id="targetCard2" class="card-inner">
+                                <div class="card-back flex items-center justify-center bg-gradient-to-br from-indigo-950 to-slate-900 border-2 border-indigo-500/40">
+                                    <i class="fa-solid fa-calculator text-2xl text-indigo-400/50"></i>
+                                </div>
+                                <div id="targetCard2Front" class="card-front"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="mathEquation" class="font-bold tracking-wide text-slate-300 mb-2 flex items-center justify-center flex-wrap">
+                        山札をめくっています...
+                    </div>
+
+                    <div class="text-center">
+                        <div id="turnScoreBadge" class="font-black tracking-tight drop-shadow transition-all duration-300">0</div>
+                        <div id="scoreLabel" class="text-[10px] md:text-xs mt-1 text-slate-400 font-bold"></div>
+                    </div>
+                </div>
+
+                <div id="duelBox" class="bg-slate-900/40 border border-slate-800 rounded-3xl shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-950/10 via-slate-900/0 to-slate-900/0 pointer-events-none"></div>
+
+                    <div class="grid grid-cols-2 gap-4 flex-grow items-center relative z-10 py-2">
+                        <div class="flex flex-col items-center">
+                            <span class="text-[11px] text-rose-400 font-bold mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-robot"></i> CPUのカード
+                            </span>
+                            <div class="trump-card-battle perspective-1000 shrink-0">
+                                <div id="battleCpuCard" class="card-inner">
+                                    <div class="card-back flex items-center justify-center bg-gradient-to-br from-rose-950 to-slate-900 border-2 border-rose-500/40">
+                                        <span class="text-rose-400 font-black text-xl">?</span>
+                                    </div>
+                                    <div id="battleCpuCardFront" class="card-front"></div>
+                                </div>
+                            </div>
+                            <div id="cpuCardLabel" class="text-[11px] text-slate-400 mt-2 font-bold h-4"></div>
+                        </div>
+
+                        <div class="flex flex-col items-center">
+                            <span class="text-[11px] text-emerald-400 font-bold mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-user"></i> あなたのカード
+                            </span>
+                            <div class="trump-card-battle perspective-1000 shrink-0">
+                                <div id="battlePlayerCard" class="card-inner">
+                                    <div class="card-back flex items-center justify-center bg-gradient-to-br from-emerald-950 to-slate-900 border-2 border-emerald-500/40">
+                                        <i class="fa-solid fa-arrow-up text-base text-emerald-400 animate-bounce"></i>
+                                    </div>
+                                    <div id="battlePlayerCardFront" class="card-front"></div>
+                                </div>
+                            </div>
+                            <div id="playerCardLabel" class="text-[11px] text-slate-400 mt-2 font-bold h-4"></div>
+                        </div>
+                    </div>
+
+                    <div id="battleResultOverlay" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center z-20 hidden opacity-0 transition-opacity duration-300 px-4">
+                        <h4 id="battleResultText" class="text-xl md:text-2xl font-black mb-1.5 text-yellow-400 text-center drop-shadow">
+                            バトル終了！
+                        </h4>
+                        <p id="battleResultDetail" class="text-xs text-slate-300 mb-4 max-w-sm text-center leading-relaxed"></p>
+                        <button type="button" id="nextTurnBtn" onclick="nextTurn()" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-500/30 transition-all duration-200 flex items-center space-x-1.5">
+                            <span>次のターンへ</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 手札フッター -->
+        <footer id="handFooter" class="bg-slate-950/90 border-t border-slate-800/80 backdrop-blur-md relative z-30">
+            <div class="max-w-6xl mx-auto">
+                <div class="hand-meta flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2">
+                    <div>
+                        <h3 class="text-slate-200 text-xs font-black flex items-center gap-1.5">
+                            <i class="fa-solid fa-hand text-emerald-400"></i> あなたの手札 (1〜13)
+                        </h3>
+                        <p class="text-[11px] text-slate-400">手札から1枚選んでバトルフィールドへ出してください（7枚を計画的に使用）</p>
+                    </div>
+
+                    <div class="hand-stats flex items-center gap-3 text-[10px] text-slate-400 justify-between sm:justify-end">
+                        <div>残り手札: <span id="remainingHandCount" class="font-bold text-slate-200">13</span>枚</div>
+                        <div class="w-px h-3 bg-slate-800"></div>
+                        <div>最大: <span id="highestHandCard" class="font-bold text-emerald-400">-</span></div>
+                        <div class="w-px h-3 bg-slate-800"></div>
+                        <div>最小: <span id="lowestHandCard" class="font-bold text-cyan-400">-</span></div>
+                    </div>
+                </div>
+
+                <div id="playerHandContainer" class="items-center max-w-full mx-auto">
+                    <!-- Hand Cards via JS -->
+                </div>
+            </div>
+        </footer>
+    </div>
+
+
+    <!-- ========== GAME OVER ========== -->
+    <div id="gameOverModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md hidden opacity-0 transition-all duration-500">
+        <div class="modal-panel bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-xl w-full text-center shadow-2xl relative overflow-hidden">
+
+            <div id="gameOverIcon" class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-4xl mb-4"></div>
+
+            <h2 id="gameOverTitle" class="text-2xl md:text-3xl font-black mb-1.5">勝負終了！</h2>
+            <p id="gameOverSubtitle" class="text-xs text-slate-400 mb-6">激闘の7ターンがすべて終了しました。</p>
+
+            <div class="grid grid-cols-2 gap-4 max-w-xs mx-auto mb-6">
+                <div class="bg-slate-950/60 border border-slate-800/80 p-3 rounded-2xl">
+                    <span class="text-[9px] uppercase font-bold text-slate-500 block mb-1">あなた</span>
+                    <span id="finalPlayerScore" class="text-2xl font-black text-emerald-400">0</span>
+                </div>
+                <div class="bg-slate-950/60 border border-slate-800/80 p-3 rounded-2xl">
+                    <span class="text-[9px] uppercase font-bold text-slate-500 block mb-1">CPU</span>
+                    <span id="finalCpuScore" class="text-2xl font-black text-rose-400">0</span>
+                </div>
+            </div>
+
+            <div class="strategy-recap bg-slate-950/50 border border-slate-800/80 p-4 rounded-xl text-xs text-left text-slate-300 leading-relaxed mb-6">
+                <strong class="text-indigo-400 block mb-1 text-xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-brain"></i> ミニマックスの精神
+                </strong>
+                得点がプラスの時は「最大化 (Max)」、マイナスの時は「最小化 (Min)」を目指して戦うこの戦略は、AIの基本アルゴリズムである<strong>「ミニマックス法 (Minimax Algorithm)」</strong>と同じ論理構成になっています。
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button type="button" onclick="resetGame()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition-all duration-200">
+                    もう一度勝負する
+                </button>
+                <button type="button" onclick="returnToSetup()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition-all duration-200">
+                    設定画面へ戻る
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
